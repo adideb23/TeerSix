@@ -13,6 +13,11 @@
         label { font-weight: bold; display: block; margin-bottom: 8px; color: #555; font-size: 14px; }
         select, input { width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 10px; box-sizing: border-box; font-size: 16px; outline: none; margin-bottom: 15px; }
 
+        /* Input and Dropdown side by side */
+        .input-group { display: flex; gap: 8px; align-items: flex-start; }
+        .input-group input { flex: 70%; }
+        .input-group select { flex: 30%; background-color: #f9f9f9; }
+
         .fc-cross-card { background: #eef5ff; border: 2px dashed #1a73e8; border-radius: 12px; padding: 15px; margin-bottom: 15px; }
         .x-icon { font-size: 20px; font-weight: bold; color: #1a73e8; text-align: center; display: block; margin: 5px 0; }
 
@@ -34,7 +39,7 @@
         .report-section { border: 2px solid #333; border-radius: 12px; margin-bottom: 20px; overflow: hidden; background: white; }
         .round-head { background: #333; color: white; padding: 10px; text-align: center; font-weight: bold; }
         
-        .entry-row { padding: 12px; border-bottom: 1px dashed #ccc; position: relative; color: black; }
+        .entry-row { padding: 12px; border-bottom: 1px dashed #ccc; position: relative; color: black; word-wrap: break-word; }
         .action-btns { margin-top: 8px; display: flex; gap: 8px; }
         .edit-row-btn { background: #ff9800; color: white; padding: 5px 10px; font-size: 12px; border-radius: 5px; width: auto; border: none; cursor: pointer; }
         .del-row-btn { background: #f44336; color: white; padding: 5px 10px; font-size: 12px; border-radius: 5px; width: auto; border: none; cursor: pointer; }
@@ -63,8 +68,27 @@
     </select>
 
     <div id="normalInput">
-        <label>Number(s)</label>
-        <input type="text" id="numInput" inputmode="decimal" placeholder="e.g. 05, 12, 88">
+        <label>Number(s) / H-E</label>
+        <div class="input-group">
+            <input type="text" id="numInput" inputmode="decimal" placeholder="e.g. 05, 88">
+            <select id="heDropdown">
+                <option value="">H/E</option>
+                <optgroup label="House (H)">
+                    <option value="0H">0H</option><option value="1H">1H</option>
+                    <option value="2H">2H</option><option value="3H">3H</option>
+                    <option value="4H">4H</option><option value="5H">5H</option>
+                    <option value="6H">6H</option><option value="7H">7H</option>
+                    <option value="8H">8H</option><option value="9H">9H</option>
+                </optgroup>
+                <optgroup label="Ending (E)">
+                    <option value="0E">0E</option><option value="1E">1E</option>
+                    <option value="2E">2E</option><option value="3E">3E</option>
+                    <option value="4E">4E</option><option value="5E">5E</option>
+                    <option value="6E">6E</option><option value="7E">7E</option>
+                    <option value="8E">8E</option><option value="9E">9E</option>
+                </optgroup>
+            </select>
+        </div>
     </div>
 
     <div id="fcInput" style="display:none;">
@@ -165,6 +189,7 @@
 
     function resetInputs() {
         document.getElementById('numInput').value = "";
+        document.getElementById('heDropdown').value = "";
         document.getElementById('f1_bulk').value = "";
         document.getElementById('f2_bulk').value = "";
         document.getElementById('totalAmt').value = "";
@@ -217,7 +242,14 @@
                 showToast("Dono boxes mein numbers daalein!"); return;
             }
         } else { 
+            // Normal input logic
             combinations = getExpandedNumbers(document.getElementById('numInput').value); 
+            
+            // House/Ending Dropdown value add karna
+            let heVal = document.getElementById('heDropdown').value;
+            if(heVal) {
+                combinations.push(heVal);
+            }
         }
 
         if (combinations.length) {
@@ -232,6 +264,8 @@
             saveData();
             resetInputs();
             generateReport();
+        } else {
+            showToast("Number ya H/E select karein!");
         }
     }
 
@@ -242,7 +276,12 @@
         toggleUI();
         
         if (!item.round.includes("F/C")) {
-            document.getElementById('numInput').value = item.combinations.join(', ');
+            // Filter out H/E values from input box while editing, they can be re-selected
+            let onlyNums = item.combinations.filter(c => !c.includes('H') && !c.includes('E'));
+            let onlyHE = item.combinations.find(c => c.includes('H') || c.includes('E'));
+            
+            document.getElementById('numInput').value = onlyNums.join(', ');
+            if(onlyHE) document.getElementById('heDropdown').value = onlyHE;
         } else {
             showToast("F/C re-enter karein!");
         }
@@ -250,10 +289,6 @@
         document.getElementById('totalAmt').value = item.amount;
         document.getElementById('mainAddBtn').innerText = "Update Entry";
         window.scrollTo(0,0);
-    }
-
-    function deleteEntry(index) {
-        openEntryModal(index);
     }
 
     function generateReport() {
@@ -320,6 +355,10 @@
             actionBtns.forEach(btn => btn.style.display = 'flex');
             showToast("Error sharing image");
         }
+    }
+
+    function deleteEntry(index) {
+        openEntryModal(index);
     }
 </script>
 </body>
