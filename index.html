@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teer Smart Panel Pro</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f0f4f8; padding: 15px; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        
+        /* PIN Overlay Styling */
+        #pinOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #f0f4f8; display: flex; justify-content: center; align-items: center; z-index: 5000; }
+        .pin-box { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); text-align: center; width: 85%; max-width: 350px; }
+        .pin-box h3 { color: #1a73e8; margin-bottom: 20px; }
+        .pin-input { width: 100%; padding: 15px; font-size: 24px; text-align: center; border: 2px solid #e0e0e0; border-radius: 12px; letter-spacing: 8px; outline: none; margin-bottom: 20px; }
+        .pin-input:focus { border-color: #1a73e8; }
+        .pin-btn { background: #1a73e8; color: white; border: none; padding: 15px; width: 100%; border-radius: 10px; font-weight: bold; cursor: pointer; }
+
+        /* Main UI (Initially Hidden) */
+        .container { background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 100%; max-width: 450px; display: none; }
+        
+        h2 { text-align: center; color: #1a73e8; border-bottom: 2px solid #e8f0fe; padding-bottom: 10px; margin-top: 0; }
+        label { font-weight: bold; display: block; margin-bottom: 8px; color: #555; font-size: 14px; }
+        select, input { width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 10px; box-sizing: border-box; font-size: 16px; outline: none; margin-bottom: 15px; }
+
+        .fc-cross-card { background: #eef5ff; border: 2px dashed #1a73e8; border-radius: 12px; padding: 15px; margin-bottom: 15px; }
+        .x-icon { font-size: 20px; font-weight: bold; color: #1a73e8; text-align: center; display: block; margin: 5px 0; }
+
+        .btn-box { display: flex; flex-direction: column; gap: 10px; }
+        button { width: 100%; padding: 15px; border: none; border-radius: 10px; cursor: pointer; font-size: 16px; font-weight: bold; transition: 0.2s; }
+        .add-btn { background: #1a73e8; color: white; }
+        .share-btn { background: #25D366; color: white; display: none; align-items: center; justify-content: center; gap: 10px; }
+        .reset-btn { background: white; color: #d93025; border: 1px solid #d93025; font-size: 13px; margin-top: 10px; }
+
+        #toast { visibility: hidden; min-width: 200px; background-color: #333; color: #fff; text-align: center; border-radius: 10px; padding: 16px; position: fixed; z-index: 6000; left: 50%; bottom: 30px; transform: translateX(-50%); font-size: 16px; }
+        #toast.show { visibility: visible; animation: fadein 0.5s, fadeout 0.5s 2.5s; }
+
+        .modal-overlay { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); align-items: center; justify-content: center; }
+        .modal-box { background: white; padding: 25px; border-radius: 15px; width: 85%; max-width: 320px; text-align: center; }
+        .modal-btns { display: flex; gap: 10px; margin-top: 20px; }
+        .modal-btns button { padding: 12px; font-size: 15px; flex: 1; }
+
+        #reportArea { margin-top: 25px; }
+        .report-section { border: 2px solid #333; border-radius: 12px; margin-bottom: 20px; overflow: hidden; background: white; }
+        .round-head { background: #333; color: white; padding: 10px; text-align: center; font-weight: bold; }
+        
+        .entry-row { padding: 12px; border-bottom: 1px dashed #ccc; position: relative; color: black; }
+        .action-btns { margin-top: 8px; display: flex; gap: 8px; }
+        .edit-row-btn { background: #ff9800; color: white; padding: 5px 10px; font-size: 12px; border-radius: 5px; width: auto; border: none; cursor: pointer; }
+        .del-row-btn { background: #f44336; color: white; padding: 5px 10px; font-size: 12px; border-radius: 5px; width: auto; border: none; cursor: pointer; }
+        
+        .total-row { padding: 10px; background: #eee; text-align: right; font-weight: bold; color: black; }
+
+        @keyframes fadein { from {bottom: 0; opacity: 0;} to {bottom: 30px; opacity: 1;} }
+        @keyframes fadeout { from {bottom: 30px; opacity: 1;} to {bottom: 0; opacity: 0;} }
+    </style>
+</head>
+<body onload="loadSavedData()">
+
+<div id="pinOverlay">
+    <div class="pin-box">
+        <h3>Teer Panel Login</h3>
+        <input type="password" id="passInput" inputmode="numeric" maxlength="4" placeholder="••••" class="pin-input">
+        <button class="pin-btn" onclick="checkPin()">Access Panel</button>
+    </div>
+</div>
+
+<div class="container" id="mainApp">
+    <h2>Teer Smart Panel</h2>
+    
+    <label>Select Round</label>
+    <select id="round" onchange="toggleUI()">
+        <option value="ML 1st">ML 1st</option>
+        <option value="ML 2nd">ML 2nd</option>
+        <option value="ML B/S">ML B/S</option>
+        <option value="ML F/C">ML F/C</option>
+        <option value="As 1st">As 1st</option>
+        <option value="As 2nd">As 2nd</option>
+        <option value="As B/S">As B/S</option>
+        <option value="AS F/C">AS F/C</option>
+    </select>
+
+    <div id="normalInput">
+        <label>Number(s)</label>
+        <input type="text" id="numInput" inputmode="decimal" placeholder="e.g. 05, 12, 88">
+    </div>
+
+    <div id="fcInput" style="display:none;">
+        <div class="fc-cross-card">
+            <label style="color: #1a73e8; font-size: 12px;">1st Numbers</label>
+            <input type="text" id="f1_bulk" inputmode="decimal" placeholder="e.g. 05, 12, 88">
+            <span class="x-icon">×</span>
+            <label style="color: #1a73e8; font-size: 12px;">2nd Numbers</label>
+            <input type="text" id="f2_bulk" inputmode="decimal" placeholder="e.g. 05, 12, 88">
+        </div>
+    </div>
+
+    <label>Total Amount (Rs)</label>
+    <input type="number" id="totalAmt" inputmode="numeric" placeholder="Pura Amount">
+
+    <div class="btn-box">
+        <button class="add-btn" id="mainAddBtn" onclick="processAndSave()">+ Add Entry</button>
+        <button id="shareBtn" class="share-btn" onclick="shareAsImage()">Share to WhatsApp</button>
+        <button class="reset-btn" onclick="openModal()">Clear All Data</button>
+    </div>
+
+    <div id="reportArea"></div>
+</div>
+
+<div id="deleteModal" class="modal-overlay">
+    <div class="modal-box">
+        <p style="font-weight:bold; font-size:18px;">Delete all data?</p>
+        <div class="modal-btns">
+            <button style="background:#eee; border:none; cursor:pointer; border-radius:10px;" onclick="closeModal()">Cancel</button>
+            <button style="background:#d93025; color:white; border:none; cursor:pointer; border-radius:10px;" onclick="confirmDelete()">OK</button>
+        </div>
+    </div>
+</div>
+
+<div id="deleteEntryModal" class="modal-overlay">
+    <div class="modal-box">
+        <p style="font-weight:bold; font-size:18px;">Delete this entry?</p>
+        <div class="modal-btns">
+            <button style="background:#eee; border:none; cursor:pointer; border-radius:10px;" onclick="closeEntryModal()">Cancel</button>
+            <button style="background:#d93025; color:white; border:none; cursor:pointer; border-radius:10px;" onclick="confirmDeleteEntry()">OK</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast">Entry Added!</div>
+
+<script>
+    let masterData = [];
+    let editingIndex = -1;
+    let entryToDelete = -1;
+
+    // PIN Check Function
+    function checkPin() {
+        const pin = document.getElementById('passInput').value;
+        if (pin === "8135") {
+            document.getElementById('pinOverlay').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+            window.scrollTo(0,0);
+        } else {
+            showToast("Wrong PIN!");
+            document.getElementById('passInput').value = "";
+        }
+    }
+
+    function saveData() { localStorage.setItem('teerMasterData', JSON.stringify(masterData)); }
+    
+    function loadSavedData() {
+        const saved = localStorage.getItem('teerMasterData');
+        if (saved) { 
+            masterData = JSON.parse(saved); 
+            if(masterData.length > 0) generateReport(); 
+        }
+    }
+
+    function showToast(msg) {
+        var x = document.getElementById("toast"); x.innerText = msg; x.className = "show";
+        setTimeout(function(){ x.className = x.className.replace("show", ""); }, 3000);
+    }
+
+    function openModal() { document.getElementById("deleteModal").style.display = "flex"; }
+    function closeModal() { document.getElementById("deleteModal").style.display = "none"; }
+
+    function openEntryModal(index) {
+        entryToDelete = index;
+        document.getElementById("deleteEntryModal").style.display = "flex";
+    }
+    function closeEntryModal() {
+        entryToDelete = -1;
+        document.getElementById("deleteEntryModal").style.display = "none";
+    }
+
+    function confirmDelete() {
+        masterData = [];
+        localStorage.clear();
+        document.getElementById('reportArea').innerHTML = "";
+        document.getElementById('shareBtn').style.display = "none";
+        resetInputs();
+        closeModal();
+        showToast("All Data Cleared!");
+    }
+
+    function confirmDeleteEntry() {
+        if (entryToDelete > -1) {
+            masterData.splice(entryToDelete, 1);
+            saveData();
+            generateReport();
+            showToast("Deleted!");
+            closeEntryModal();
+        }
+    }
+
+    function resetInputs() {
+        document.getElementById('numInput').value = "";
+        document.getElementById('f1_bulk').value = "";
+        document.getElementById('f2_bulk').value = "";
+        document.getElementById('totalAmt').value = "";
+        document.getElementById('mainAddBtn').innerText = "+ Add Entry";
+        editingIndex = -1;
+    }
+
+    function toggleUI() {
+        let r = document.getElementById('round').value;
+        document.getElementById('normalInput').style.display = r.includes("F/C") ? "none" : "block";
+        document.getElementById('fcInput').style.display = r.includes("F/C") ? "block" : "none";
+    }
+
+    function getExpandedNumbers(inputVal) {
+        let finalNumbers = [];
+        let parts = inputVal.split(',').map(s => s.trim()).filter(s => s);
+
+        parts.forEach(part => {
+            if (part.includes('.')) {
+                let range = part.split('.');
+                let start = parseInt(range[0]);
+                let end = parseInt(range[1]);
+                if (!isNaN(start) && !isNaN(end)) {
+                    let min = Math.min(start, end);
+                    let max = Math.max(start, end);
+                    for (let i = min; i <= max; i++) {
+                        finalNumbers.push(i.toString().padStart(2, '0'));
+                    }
+                }
+            } else {
+                finalNumbers.push(part);
+            }
+        });
+        return finalNumbers;
+    }
+
+    function processAndSave() {
+        let round = document.getElementById('round').value;
+        let amt = document.getElementById('totalAmt').value;
+        let combinations = [];
+
+        if (!amt) { showToast("Amount bharein!"); return; }
+
+        if (round.includes("F/C")) {
+            let l1 = getExpandedNumbers(document.getElementById('f1_bulk').value);
+            let l2 = getExpandedNumbers(document.getElementById('f2_bulk').value);
+            if (l1.length && l2.length) {
+                l1.forEach(n1 => l2.forEach(n2 => combinations.push(`${n1}×${n2}`)));
+            } else {
+                showToast("Dono boxes mein numbers daalein!"); return;
+            }
+        } else { 
+            combinations = getExpandedNumbers(document.getElementById('numInput').value); 
+        }
+
+        if (combinations.length) {
+            let entry = { round, combinations, amount: amt };
+            if(editingIndex > -1) {
+                masterData[editingIndex] = entry;
+                showToast("Entry Updated!");
+            } else {
+                masterData.push(entry);
+                showToast("Entry Added!");
+            }
+            saveData();
+            resetInputs();
+            generateReport();
+        }
+    }
+
+    function editEntry(index) {
+        let item = masterData[index];
+        editingIndex = index;
+        document.getElementById('round').value = item.round;
+        toggleUI();
+        
+        if (!item.round.includes("F/C")) {
+            document.getElementById('numInput').value = item.combinations.join(', ');
+        } else {
+            showToast("F/C re-enter karein!");
+        }
+        
+        document.getElementById('totalAmt').value = item.amount;
+        document.getElementById('mainAddBtn').innerText = "Update Entry";
+        window.scrollTo(0,0);
+    }
+
+    function deleteEntry(index) {
+        openEntryModal(index);
+    }
+
+    function generateReport() {
+        let area = document.getElementById('reportArea');
+        if (!masterData.length) { 
+            area.innerHTML = ""; 
+            document.getElementById('shareBtn').style.display = "none";
+            return; 
+        }
+        
+        let html = "<div id='captureTarget' style='background:white; padding:15px; color: black;'>";
+        html += "<h3 style='text-align:center; color:#1a73e8; margin-top:0;'>Teer Record (" + new Date().toLocaleDateString() + ")</h3>";
+        
+        ["ML 1st", "ML 2nd", "ML B/S", "ML F/C", "As 1st", "As 2nd", "As B/S", "AS F/C"].forEach(r => {
+            let group = masterData.map((d, index) => ({...d, originalIndex: index})).filter(d => d.round === r);
+            if (group.length) {
+                let total = 0;
+                html += `<div class="report-section"><div class="round-head">${r}</div>`;
+                group.forEach(e => {
+                    html += `
+                    <div class="entry-row">
+                        ${e.combinations.join(', ')} 
+                        <div style="text-align:right"><b>Rs ${e.amount}</b></div>
+                        <div class="action-btns hide-on-share">
+                            <button class="edit-row-btn" onclick="editEntry(${e.originalIndex})">✏️ Edit</button>
+                            <button class="del-row-btn" onclick="deleteEntry(${e.originalIndex})">🗑️ Del</button>
+                        </div>
+                    </div>`;
+                    total += parseInt(e.amount);
+                });
+                html += `<div class="total-row">Grand Total: Rs ${total}</div></div>`;
+            }
+        });
+        html += "</div>"; 
+        area.innerHTML = html; 
+        document.getElementById('shareBtn').style.display = "flex";
+    }
+
+    async function shareAsImage() {
+        const target = document.getElementById('captureTarget');
+        if (!target) { showToast("Report khali hai!"); return; }
+
+        const actionBtns = document.querySelectorAll('.hide-on-share');
+        actionBtns.forEach(btn => btn.style.display = 'none');
+
+        showToast("Generating Image...");
+        try {
+            const canvas = await html2canvas(target, { scale: 3, backgroundColor: "#ffffff" });
+            actionBtns.forEach(btn => btn.style.display = 'flex');
+
+            canvas.toBlob(async (blob) => {
+                const file = new File([blob], "Teer_Report.jpg", { type: "image/jpeg" });
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({ files: [file], title: 'Teer Report' });
+                } else {
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = "Teer_Report.jpg";
+                    link.click();
+                    showToast("Downloaded!");
+                }
+            }, 'image/jpeg', 0.9);
+        } catch (err) { 
+            actionBtns.forEach(btn => btn.style.display = 'flex');
+            showToast("Error sharing image");
+        }
+    }
+</script>
+</body>
+</html>
