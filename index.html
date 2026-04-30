@@ -6,20 +6,10 @@
     <title>Teer Smart Panel Pro</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
-        body { font-family: 'Segoe UI', sans-serif; background-color: #f0f4f8; padding: 15px; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
-        
-        /* PIN Overlay Styling */
-        #pinOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #f0f4f8; display: flex; justify-content: center; align-items: center; z-index: 5000; }
-        .pin-box { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); text-align: center; width: 85%; max-width: 350px; }
-        .pin-box h3 { color: #1a73e8; margin-bottom: 20px; }
-        .pin-input { width: 100%; padding: 15px; font-size: 24px; text-align: center; border: 2px solid #e0e0e0; border-radius: 12px; letter-spacing: 8px; outline: none; margin-bottom: 20px; }
-        .pin-input:focus { border-color: #1a73e8; }
-        .pin-btn { background: #1a73e8; color: white; border: none; padding: 15px; width: 100%; border-radius: 10px; font-weight: bold; cursor: pointer; }
-
-        /* Main UI (Initially Hidden) */
-        .container { background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 100%; max-width: 450px; display: none; }
-        
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f0f4f8; padding: 15px; display: flex; justify-content: center; }
+        .container { background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 100%; max-width: 450px; }
         h2 { text-align: center; color: #1a73e8; border-bottom: 2px solid #e8f0fe; padding-bottom: 10px; margin-top: 0; }
+        
         label { font-weight: bold; display: block; margin-bottom: 8px; color: #555; font-size: 14px; }
         select, input { width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 10px; box-sizing: border-box; font-size: 16px; outline: none; margin-bottom: 15px; }
 
@@ -32,7 +22,7 @@
         .share-btn { background: #25D366; color: white; display: none; align-items: center; justify-content: center; gap: 10px; }
         .reset-btn { background: white; color: #d93025; border: 1px solid #d93025; font-size: 13px; margin-top: 10px; }
 
-        #toast { visibility: hidden; min-width: 200px; background-color: #333; color: #fff; text-align: center; border-radius: 10px; padding: 16px; position: fixed; z-index: 6000; left: 50%; bottom: 30px; transform: translateX(-50%); font-size: 16px; }
+        #toast { visibility: hidden; min-width: 200px; background-color: #333; color: #fff; text-align: center; border-radius: 10px; padding: 16px; position: fixed; z-index: 1000; left: 50%; bottom: 30px; transform: translateX(-50%); font-size: 16px; }
         #toast.show { visibility: visible; animation: fadein 0.5s, fadeout 0.5s 2.5s; }
 
         .modal-overlay { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); align-items: center; justify-content: center; }
@@ -57,15 +47,7 @@
 </head>
 <body onload="loadSavedData()">
 
-<div id="pinOverlay">
-    <div class="pin-box">
-        <h3>Teer Panel Login</h3>
-        <input type="password" id="passInput" inputmode="numeric" maxlength="4" placeholder="••••" class="pin-input">
-        <button class="pin-btn" onclick="checkPin()">Access Panel</button>
-    </div>
-</div>
-
-<div class="container" id="mainApp">
+<div class="container">
     <h2>Teer Smart Panel</h2>
     
     <label>Select Round</label>
@@ -133,19 +115,6 @@
     let masterData = [];
     let editingIndex = -1;
     let entryToDelete = -1;
-
-    // PIN Check Function
-    function checkPin() {
-        const pin = document.getElementById('passInput').value;
-        if (pin === "8135") {
-            document.getElementById('pinOverlay').style.display = 'none';
-            document.getElementById('mainApp').style.display = 'block';
-            window.scrollTo(0,0);
-        } else {
-            showToast("Wrong PIN!");
-            document.getElementById('passInput').value = "";
-        }
-    }
 
     function saveData() { localStorage.setItem('teerMasterData', JSON.stringify(masterData)); }
     
